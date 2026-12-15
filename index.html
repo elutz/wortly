@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wortly – Isländisch und Deutsch</title>
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wortly">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script defer src="./pwa.js"></script>
+<!-- /PWA -->
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="#lernen"><img src="logo.svg" alt="">Wortly</a>
+<nav><a href="#lernen" id="learnLink"><i data-icon="learn"></i>Lernen</a><a href="#vokabeln" id="wordsLink"><i data-icon="books"></i>Vokabeln</a></nav>
+<button class="add" id="new"><i data-icon="plus"></i>Neue Vokabel</button>
+</div></header>
+<main>
+<section id="learn">
+<div class="row heading"><h1>Lernrunde<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path stroke="#8073ff" stroke-width="3.6" stroke-linecap="round" d="M7 12l3-9m5 14 10-9m-6 17 10-2"/></svg></h1>
+<div class="group"><button class="outline" id="direction" title="Lernrichtung wechseln"></button>
+<button class="outline square" id="shuffle" title="Karten mischen" aria-label="Karten mischen"><i data-icon="shuffle"></i></button></div></div>
+<div id="session">
+<div class="row stats"><span id="position"></span><div class="group">
+<span class="good"><i data-icon="check"></i><span id="known"></span></span>
+<span class="again"><i data-icon="again"></i><span id="repeat"></span></span>
+</div></div>
+<div class="track"><div id="progress"></div></div>
+<div class="stack">
+<article id="card">
+<button id="surface" aria-label="Karte umdrehen"></button>
+<div class="row top"><span id="language"></span><button id="star" class="square" title="Vokabel merken" aria-label="Vokabel merken"><i data-icon="star"></i></button></div>
+<div class="center">
+<div id="word" aria-live="polite" dir="auto"></div>
+<button id="listen" aria-label="Aussprache anhören" title="Aussprache anhören"><i data-icon="speaker"></i></button>
+</div>
+</article>
+</div>
+<div id="actions">
+<button class="primary" id="flip"><i data-icon="flip"></i>Karte umdrehen</button>
+<div id="grade" class="group" hidden><button class="retry" id="wrong"><i data-icon="again"></i>Nochmal</button><button class="success" id="right"><i data-icon="tick"></i>Gewusst</button></div>
+</div>
+<div class="hint" id="hint"></div>
+</div>
+<div id="end" class="panel" hidden><i data-icon="learn"></i><h2 id="endTitle"></h2><p id="summary"></p><button class="primary" id="restart"></button></div>
+</section>
+<section id="words" hidden>
+<div class="row heading"><h1>Vokabeln <small id="count"></small></h1>
+<div class="group transfer">
+<button id="import" class="outline"><i data-icon="upload"></i>Importieren</button>
+<button id="export" class="outline" title="Gesamte Wortliste als CSV herunterladen"><i data-icon="download"></i>Exportieren</button>
+</div></div>
+<div class="group tools"><label class="search"><i data-icon="search"></i><input id="query" placeholder="Vokabeln suchen …" aria-label="Vokabeln suchen" type="search"></label><button id="favorites" class="outline"><i data-icon="star"></i>Gemerkt</button></div>
+<div class="list"><div class="item labels"><span id="first"></span><span id="second"></span></div><div id="list"></div></div>
+<div class="row lower"><button id="clear">Beispielkarten entfernen</button><button class="primary" id="practice"><i data-icon="learn"></i>Lernen</button></div>
+</section>
+<!-- PWA -->
+<button id="offlineStatus" aria-haspopup="dialog"><span role="status">Offline-Modus wird vorbereitet …</span></button>
+<dialog id="offlineInfo" aria-labelledby="offlineTitle">
+ <h2 id="offlineTitle">Wortly offline nutzen</h2>
+ <p id="offlineMessage"></p>
+ <div id="installHelp">
+  <h3>Auf dem iPhone installieren</h3>
+  <p>Öffne diese Seite in Safari. Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Aktiviere „Als Web-App öffnen“, falls diese Option erscheint.</p>
+  <p>Starte Wortly über das neue Symbol einmal mit Internet und warte auf „Offline verfügbar“.</p>
+ </div>
+ <p>Deine Karten bleiben auf diesem Gerät. Sichere sie unter „Vokabeln“ mit „Exportieren“. Beim Wechsel vom Browser zur installierten App kannst du die CSV-Datei dort importieren.</p>
+ <form method="dialog"><button class="primary">Schließen</button></form>
+</dialog>
+<!-- /PWA -->
+</main>
+<dialog id="dialog" aria-labelledby="modalTitle">
+<form id="form"><div class="row"><h2 id="modalTitle"></h2><button type="button" class="square" id="close" aria-label="Schließen"><i data-icon="x"></i></button></div>
+<div id="fields"></div>
+<div class="group footer"><button type="button" id="cancel" class="outline">Abbrechen</button><button id="save" class="primary">Speichern</button></div></form>
+</dialog>
+<div id="toast" role="status"></div>
+</body></html>
