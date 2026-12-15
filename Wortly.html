@@ -138,6 +138,23 @@ dialog{padding:20px}
 #letters button{background:var(--tint);color:#5043cc;height:36px;border-radius:8px;font-size:16px;padding:0}
 #letters button:hover{background:#e2dfff}
 @media(max-width:410px){#letters{grid-template-columns:repeat(5,1fr)}}
+button:disabled{opacity:.5;cursor:default;transform:none}
+.transfer svg{width:18px}
+#csvFile{font-size:14px;border:1px dashed #c3c0e8;background:#f8f8ff;border-radius:12px;padding:12px}
+#csvFile::file-selector-button{font:inherit;font-weight:700;color:#5144cb;border:none;background:#e8e6ff;border-radius:8px;padding:10px;margin-right:10px;cursor:pointer}
+#report{font-size:14px;line-height:1.55;margin-top:16px;overflow-wrap:anywhere}
+#report:empty{margin:0}
+#report.error{color:#b73241}
+.preview{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f5f6fb}
+.preview div{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0}
+@media(max-width:480px){
+ #words .heading{align-items:flex-start;flex-direction:column;gap:18px;margin-bottom:12px}
+ .transfer{width:100%}
+ .transfer button{flex:1}
+ .footer button{padding-inline:13px;font-size:14px}
+}
+#entryStatus{margin-top:14px;color:var(--muted);font-size:13px;font-weight:600}
+#entryStatus.error{color:#b73241}
 </style>
 
 </head>
@@ -177,7 +194,11 @@ dialog{padding:20px}
 <div id="end" class="panel" hidden><i data-icon="learn"></i><h2 id="endTitle"></h2><p id="summary"></p><button class="primary" id="restart"></button></div>
 </section>
 <section id="words" hidden>
-<div class="row heading"><h1>Vokabeln <small id="count"></small></h1></div>
+<div class="row heading"><h1>Vokabeln <small id="count"></small></h1>
+<div class="group transfer">
+<button id="import" class="outline"><i data-icon="upload"></i>Importieren</button>
+<button id="export" class="outline" title="Gesamte Wortliste als CSV herunterladen"><i data-icon="download"></i>Exportieren</button>
+</div></div>
 <div class="group tools"><label class="search"><i data-icon="search"></i><input id="query" placeholder="Vokabeln suchen …" aria-label="Vokabeln suchen" type="search"></label><button id="favorites" class="outline"><i data-icon="star"></i>Gemerkt</button></div>
 <div class="list"><div class="item labels"><span id="first"></span><span id="second"></span></div><div id="list"></div></div>
 <div class="row lower"><button id="clear">Beispielkarten entfernen</button><button class="primary" id="practice"><i data-icon="learn"></i>Lernen</button></div>
@@ -192,6 +213,8 @@ dialog{padding:20px}
 <script>"use strict";
 const $ = id => document.getElementById(id);
 const paths = {
+ upload:'M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4',
+ download:'M12 3v13m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4',
  learn:'M3 9 2 7l10-5 10 5-10 5L3 7M6 10v6q6 5 12 0v-6M22 7v9',
  books:'M3 4h4v16H3zM10 4v16M13 5l4-1 4 15-4 1z',
  plus:'M12 4v16M4 12h16', x:'M6 6l12 12M6 18 18 6',
@@ -253,8 +276,8 @@ function load(){
 const state=load();
 let flipped=false, onlyStars=false;
 function save(){
- try{localStorage.setItem(key,JSON.stringify(state))}
- catch{notify('Speichern fehlgeschlagen. Die Änderungen sind nur vorübergehend verfügbar.')}
+ try{localStorage.setItem(key,JSON.stringify(state));return true}
+ catch{notify('Speichern fehlgeschlagen. Die Änderungen sind nur vorübergehend verfügbar.');return false}
 }
 const current=()=>state.cards.find(c=>c.id===state.queue[0]);
 const inLibrary=()=>location.hash==='#vokabeln';
@@ -390,6 +413,7 @@ function renderList(){
  $('second').textContent=nameOf(1);
  $('clear').hidden=!state.cards.some(c=>c.sample);
  $('practice').hidden=!state.cards.length;
+ $('export').disabled=!state.cards.length;
  $('list').replaceChildren();
  for(const c of state.cards){
   if((onlyStars&&!c.star)||!c.pair.some(s=>s.normalize().toLowerCase().includes(q)))continue;
@@ -429,7 +453,13 @@ $('practice').onclick=()=>{
  if(!current())start();
  location.hash='lernen';
 };
-function modal(title,content,submit,fn,danger=false){
+function modal(title,content,submit,fn,{danger=false,repeat=false}={}){
+ let added=0;
+ $('cancel').textContent=repeat?'Schließen':'Abbrechen';
+ $('dialog').onclick=repeat?null:e=>{
+  if(e.target===$('dialog') && !$('dialog').matches(':hover'))$('dialog').close();
+ };
+ $('save').disabled=false;
  $('modalTitle').textContent=title;
  $('fields').innerHTML=content;
  $('save').textContent=submit;
@@ -437,22 +467,32 @@ function modal(title,content,submit,fn,danger=false){
  $('form').onsubmit=e=>{
   e.preventDefault();
   if(fn()===false)return;
-  $('dialog').close();
+  if(!repeat)$('dialog').close();
   flipped=false;
   window.speechSynthesis?.cancel();
-  save();
+  const saved=save();
   render();
+  if(repeat){
+   added++;
+   $('form').reset();
+   $('input0').focus();
+   const status=$('entryStatus');
+   status.classList.toggle('error',!saved);
+   status.textContent=saved
+    ? (added===1?'1 Vokabel gespeichert.':added+' Vokabeln gespeichert.')
+    : 'Speichern fehlgeschlagen. Die Eingaben bleiben nur bis zum Neuladen erhalten.';
+  }
  };
  $('dialog').showModal();
  $('fields').querySelector('input,select')?.focus();
 }
 $('close').onclick=$('cancel').onclick=()=>$('dialog').close();
-$('dialog').onclick=e=>{if(e.target===$('dialog') && !$('dialog').matches(':hover'))$('dialog').close()};
 function editor(c){
- const letters=Array.from('áéíóúýðþæö',letter=>`<button type="button" lang="is">${letter}</button>`).join('');
+ const letters=Array.from('áéíóúýðþæö',letter=>`<button type="button" tabindex="-1" lang="is">${letter}</button>`).join('');
  const fields=`<label class="field">Isländisch<input id="input0" required maxlength="80" autocomplete="off" autocapitalize="none" lang="is"></label>
  <div id="letters" role="group" aria-label="Isländische Buchstaben">${letters}</div>
- <label class="field">Deutsch<input id="input1" required maxlength="80" autocomplete="off" lang="de"></label>`;
+ <label class="field">Deutsch<input id="input1" required maxlength="80" autocomplete="off" lang="de"></label>
+ ${c?'':'<div id="entryStatus" role="status">Mit Enter speichern und weitermachen.</div>'}`;
  modal(c?'Vokabel bearbeiten':'Neue Vokabel',fields,c?'Speichern':'Hinzufügen',()=>{
   const pair=[0,1].map(i=>$('input'+i).value.trim().normalize());
   const invalid=pair.indexOf('');
@@ -460,20 +500,20 @@ function editor(c){
    const input=$('input'+invalid);
    input.value='';input.reportValidity();return false;
   }
+  const card=c || {id:Date.now(),pair};
   if(c){
    c.pair=pair;
    c.sample=false;
    state.queue=state.queue.filter(id=>id!==c.id);
    state.again=state.again.filter(id=>id!==c.id);
   }else{
-   c={id:Date.now(),pair};
-   state.cards.unshift(c);
+   state.cards.unshift(card);
   }
-  state.queue.unshift(c.id);
+  state.queue.unshift(card.id);
   $('query').value='';
   onlyStars=false;
-  notify('Vokabel gespeichert');
- });
+  if(c)notify('Vokabel gespeichert');
+ },{repeat:!c});
  $('letters').onclick=e=>{
   if(e.target.tagName!=='BUTTON')return;
   const input=$('input0');
@@ -492,7 +532,7 @@ function remove(c){
   state.queue=state.queue.filter(id=>!ids.has(id));
   state.again=state.again.filter(id=>!ids.has(id));
   notify(c?'Vokabel gelöscht':'Beispielkarten entfernt');
- },true);
+ },{danger:true});
  $('question').textContent=c?'„'+c.pair.join(' – ')+'“ wird dauerhaft gelöscht.':'Alle unveränderten Beispielkarten werden gelöscht. Deine eigenen und bearbeiteten Karten bleiben erhalten.';
 }
 $('clear').onclick=()=>remove();
@@ -502,6 +542,144 @@ $('direction').onclick=()=>{
  save();
  nextFace();
 };
+// Escape spreadsheet formulas and preserve literal leading apostrophes.
+function csvCell(value){
+ const safe=value.replace(/^[=+@'\-]/,"'$&");
+ return '"'+safe.replaceAll('"','""')+'"';
+}
+$('export').onclick=()=>{
+ const rows=state.cards.map(c=>[...c.pair,c.star?'Ja':'Nein'].map(csvCell).join(';'));
+ const csv='\uFEFFIsländisch;Deutsch;Gemerkt\r\n'+rows.join('\r\n')+'\r\n';
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='Wortly-Islaendisch-Deutsch.csv';
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+
+// One record per line, like the two single-line fields in the card editor.
+function readRow(line,separator,number){
+ const fields=[];
+ let field='', quoted=false, closed=false;
+ const invalid=()=>new Error(`Zeile ${number} enthält ungültige Anführungszeichen.`);
+ for(let i=0;i<line.length;i++){
+  const ch=line[i];
+  if(quoted){
+   if(ch!=='"')field+=ch;
+   else if(line[i+1]==='"'){field+='"';i++}
+   else{quoted=false;closed=true}
+  }else if(ch===separator){
+   fields.push(field.trim());
+   field='';closed=false;
+  }else if(closed){
+   if(ch.trim())throw invalid();
+  }else if(ch==='"'){
+   if(field.trim())throw invalid();
+   field='';quoted=true;
+  }else field+=ch;
+ }
+ if(quoted)throw invalid();
+ fields.push(field.trim());
+ return fields;
+}
+function parseList(text){
+ const lines=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+ const first=lines.findIndex(line=>line.trim());
+ if(first===-1)throw new Error('Die Datei ist leer.');
+ const separator=lines[first].replace(/"(?:[^"]|"")*"/g,'').match(/[;,\t]/)?.[0];
+ if(!separator)throw new Error('Bitte trenne Isländisch und Deutsch mit Semikolon, Komma oder Tabulator.');
+ const cards=[], seen=new Set();
+ let duplicates=0, header=false;
+ for(const c of state.cards)seen.add(JSON.stringify(c.pair.map(s=>s.normalize())));
+ for(let i=first;i<lines.length;i++){
+  if(!lines[i].trim())continue;
+  const fields=readRow(lines[i],separator,i+1);
+  const [a,b,mark='']=fields.map(s=>s.toLowerCase());
+  if(fields.length<2 || fields.length>3 || !a || !b){
+   throw new Error(`Zeile ${i+1} braucht ein Wort und eine Übersetzung. Nur „Gemerkt“ ist als dritte Spalte möglich.`);
+  }
+  if(i===first){
+   if(a==='deutsch' && b==='isländisch')throw new Error('Bitte stelle die isländische Spalte vor die deutsche.');
+   if((a==='isländisch' && b==='deutsch') || (a==='wort' && b==='übersetzung')){
+    header=true;
+    if(mark && mark!=='gemerkt')throw new Error('Die dritte Spalte muss „Gemerkt“ heißen.');
+    continue;
+   }
+  }
+  if(!['','ja','nein','1','0','true','false'].includes(mark)){
+   throw new Error(`Bitte verwende in Zeile ${i+1} für „Gemerkt“ den Wert „Ja“ oder „Nein“.`);
+  }
+  const pair=fields.slice(0,2).map(s=>(header?s.replace(/^'(?=[=+@'\-])/,''):s).normalize());
+  if(pair.some(s=>s.length>80 || /[\0\uFFFD]/.test(s))){
+   throw new Error(`Bitte prüfe Zeile ${i+1}. Pro Feld sind maximal 80 Zeichen in UTF-8 möglich.`);
+  }
+  const id=JSON.stringify(pair);
+  if(seen.has(id)){duplicates++;continue}
+  const card={pair,star:['ja','1','true'].includes(mark)};
+  cards.push(card);
+  seen.add(id);
+ }
+ if(!cards.length && !duplicates)throw new Error('Die Datei enthält keine Vokabeln.');
+ return {cards,duplicates};
+}
+$('import').onclick=()=>{
+ let incoming=[];
+ modal('Vokabeln importieren',`
+  <p>Wähle eine CSV-Datei in UTF-8. Die erste Spalte enthält Isländisch, die zweite Deutsch. „Gemerkt“ ist optional. Vorhandene Karten bleiben erhalten.</p>
+  <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="CSV-Datei auswählen">
+  <div id="report" role="status"></div>`,'Importieren',()=>{
+   if(!incoming.length)return false;
+   let id=Date.now();
+   for(const c of incoming)c.id=id--;
+   const occupied=new Set(state.cards.map(c=>c.id));
+   for(const c of incoming)while(occupied.has(c.id))c.id=id--;
+   state.cards=incoming.concat(state.cards);
+   state.queue=incoming.map(c=>c.id).concat(state.queue);
+   onlyStars=false;
+   $('query').value='';
+   notify(incoming.length===1?'Eine Vokabel importiert':incoming.length+' Vokabeln importiert');
+  });
+ const fileInput=$('csvFile'), report=$('report'), submit=$('save');
+ submit.disabled=true;
+ fileInput.onchange=async()=>{
+  const file=fileInput.files[0];
+  incoming=[];
+  submit.disabled=true;
+  report.className='';
+  report.textContent=file?'Datei wird geprüft …':'';
+  if(!file)return;
+  try{
+   const text=await file.text();
+   if(!fileInput.isConnected || fileInput.files[0]!==file)return;
+   const {cards,duplicates}=parseList(text);
+   incoming=cards;
+   report.textContent=cards.length===1?'Eine neue Vokabel.':cards.length+' neue Vokabeln.';
+   if(duplicates)report.textContent+=duplicates===1?' Ein Duplikat wird übersprungen.':` ${duplicates} Duplikate werden übersprungen.`;
+   if(!cards.length)return;
+   const preview=document.createElement('div');
+   preview.className='preview';
+   for(const card of cards.slice(0,3)){
+    const row=document.createElement('div');
+    for(const word of card.pair){
+     const cell=document.createElement('span');
+     cell.textContent=word;
+     row.append(cell);
+    }
+    preview.append(row);
+   }
+   report.append(preview);
+   submit.disabled=false;
+  }catch(error){
+   if(!fileInput.isConnected || fileInput.files[0]!==file)return;
+   report.className='error';
+   report.textContent=error instanceof DOMException?'Die Datei konnte nicht gelesen werden.':error.message;
+  }
+ };
+};
+
 render();
 document.fonts.ready.then(()=>{if(!inLibrary()&&current())fitWord()});
 </script>
