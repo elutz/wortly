@@ -85,6 +85,7 @@ input{width:100%;min-width:0;color:var(--ink);background:white}
 .item button svg{width:18px}
 .labels{border:none;background:#f0f1fa;font-weight:700;font-size:14px;color:#636880;padding-block:17px}
 .list p{text-align:center;margin:26px}
+#resetProgress{margin:18px auto 0;font-size:13px;color:var(--muted)}
 #clear{font-size:13px;color:var(--muted);padding:0 6px}
 #practice{margin-left:auto}
 dialog{background:white;border:0;border-radius:22px;width:min(440px,93%);padding:28px;color:inherit;box-shadow:0 10px 60px #19193530}

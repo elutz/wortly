@@ -40,20 +40,32 @@ function notify(message){
  $('toast').textContent=message;
  timer=setTimeout(()=>$('toast').textContent='',3200);
 }
+function freshRound(cards){
+ return {queue:cards.map(c=>c.id),again:[]};
+}
 function initial(){
  const cards=examples.map((pair,id)=>({pair,id,sample:true}));
- return {cards,langs:codes,direction:0,queue:cards.map(c=>c.id),again:[]};
+ return {cards,langs:codes,direction:0,rounds:[freshRound(cards),freshRound(cards)]};
 }
 function load(){
  try{
   const saved=JSON.parse(localStorage.getItem(key));
   if(!saved)return initial();
+  // The old shared round belongs to the last selected direction.
+  if(!saved.rounds){
+   saved.rounds=[freshRound(saved.cards),freshRound(saved.cards)];
+   saved.rounds[saved.direction]={queue:saved.queue,again:saved.again};
+   delete saved.queue;
+   delete saved.again;
+  }
   // Only replace the original examples. Keep edited cards and user progress.
   if(saved.langs[0]!=='is'){
    for(const c of saved.cards){
     if(!c.sample || !examples[c.id])continue;
     c.pair=examples[c.id];
-    if(!saved.queue.includes(c.id))saved.queue.push(c.id);
+    for(const round of saved.rounds){
+     if(!round.queue.includes(c.id))round.queue.push(c.id);
+    }
    }
    saved.langs=codes;
   }
@@ -67,7 +79,8 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(state));return true}
  catch{notify('Speichern fehlgeschlagen. Die Änderungen sind nur vorübergehend verfügbar.');return false}
 }
-const current=()=>state.cards.find(c=>c.id===state.queue[0]);
+const round=()=>state.rounds[state.direction];
+const current=()=>state.cards.find(c=>c.id===round().queue[0]);
 const inLibrary=()=>location.hash==='#vokabeln';
 function render(){
  $('learn').hidden=inLibrary();
@@ -85,14 +98,15 @@ function renderRound(){
  $('direction').setAttribute('aria-label',`Von ${nameOf(d)} nach ${nameOf(1-d)} lernen. Lernrichtung wechseln`);
  $('session').hidden=!card;
  $('end').hidden=!!card;
- $('shuffle').hidden=state.queue.length<2;
+ $('shuffle').hidden=round().queue.length<2;
+ $('resetProgress').hidden=!n;
  if(!card){
   $('endTitle').textContent=n?'Runde geschafft!':'Deine erste Karte';
   $('summary').textContent=n?`Du hast alle ${n} ${n===1?'Vokabel':'Vokabeln'} gewusst.`:'Füge eine Vokabel hinzu, um mit dem Lernen zu beginnen.';
   $('restart').textContent=n?'Neue Runde':'Vokabel hinzufügen';
   return;
  }
- const done=n-state.queue.length, retry=state.again.length, seen=done+retry;
+ const done=n-round().queue.length, retry=round().again.length, seen=done+retry;
  $('position').innerHTML=seen===n?'Wiederholung':`Karte ${seen+1} <span>von ${n}</span>`;
  $('known').textContent=done+' gewusst';
  $('repeat').textContent=retry+' nochmal';
@@ -129,16 +143,15 @@ function flip(){
 }
 function grade(known){
  if(!flipped)return;
- const id=state.queue.shift();
- state.again=state.again.filter(i=>i!==id);
- if(!known){state.queue.push(id);state.again.push(id)}
+ const id=round().queue.shift();
+ round().again=round().again.filter(i=>i!==id);
+ if(!known){round().queue.push(id);round().again.push(id)}
  flipped=false;
  save();
  nextFace();
 }
 function start(){
- state.queue=state.cards.map(c=>c.id);
- state.again=[];
+ state.rounds[state.direction]=freshRound(state.cards);
  flipped=false;
  save();
  render();
@@ -147,8 +160,15 @@ $('flip').onclick=$('surface').onclick=flip;
 $('right').onclick=()=>grade(true);
 $('wrong').onclick=()=>grade(false);
 $('restart').onclick=()=>state.cards.length?start():editor();
+$('resetProgress').onclick=()=>{
+ const d=state.direction;
+ modal('Lernerfolg zurücksetzen?',
+  `<p>Für ${nameOf(d)} → ${nameOf(1-d)} werden alle Karten wieder als ungelernt eingeordnet. Du beginnst diese Lernrichtung von vorn.</p>
+  <p>Deine Vokabeln, Markierungen und der Lernerfolg in der anderen Richtung bleiben erhalten.</p>`,
+  'Zurücksetzen',()=>{state.rounds[d]=freshRound(state.cards)},{danger:true});
+};
 $('shuffle').onclick=()=>{
- const q=state.queue, old=q[0];
+ const q=round().queue, old=q[0];
  for(let i=q.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));
   [q[i],q[j]]=[q[j],q[i]];
@@ -292,12 +312,14 @@ function editor(c){
   if(c){
    c.pair=pair;
    c.sample=false;
-   state.queue=state.queue.filter(id=>id!==c.id);
-   state.again=state.again.filter(id=>id!==c.id);
   }else{
    state.cards.unshift(card);
   }
-  state.queue.unshift(card.id);
+  for(const round of state.rounds){
+   round.queue=round.queue.filter(id=>id!==card.id);
+   round.again=round.again.filter(id=>id!==card.id);
+   round.queue.unshift(card.id);
+  }
   $('query').value='';
   onlyStars=false;
   if(c)notify('Vokabel gespeichert');
@@ -317,8 +339,10 @@ function remove(c){
  modal(c?'Vokabel löschen?':'Beispielkarten entfernen?','<p id="question"></p>','Löschen',()=>{
   const ids=new Set(state.cards.filter(x=>c?x===c:x.sample).map(x=>x.id));
   state.cards=state.cards.filter(x=>!ids.has(x.id));
-  state.queue=state.queue.filter(id=>!ids.has(id));
-  state.again=state.again.filter(id=>!ids.has(id));
+  for(const round of state.rounds){
+   round.queue=round.queue.filter(id=>!ids.has(id));
+   round.again=round.again.filter(id=>!ids.has(id));
+  }
   notify(c?'Vokabel gelöscht':'Beispielkarten entfernt');
  },{danger:true});
  $('question').textContent=c?'„'+c.pair.join(' – ')+'“ wird dauerhaft gelöscht.':'Alle unveränderten Beispielkarten werden gelöscht. Deine eigenen und bearbeiteten Karten bleiben erhalten.';
@@ -425,7 +449,9 @@ $('import').onclick=()=>{
    const occupied=new Set(state.cards.map(c=>c.id));
    for(const c of incoming)while(occupied.has(c.id))c.id=id--;
    state.cards=incoming.concat(state.cards);
-   state.queue=incoming.map(c=>c.id).concat(state.queue);
+   for(const round of state.rounds){
+    round.queue=incoming.map(c=>c.id).concat(round.queue);
+   }
    onlyStars=false;
    $('query').value='';
    notify(incoming.length===1?'Eine Vokabel importiert':incoming.length+' Vokabeln importiert');
