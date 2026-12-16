@@ -2,3 +2,4 @@
 .htpasswd
 .git/
 .git*
+AGENTS.md
