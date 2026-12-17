@@ -2,8 +2,6 @@
 (() => {
  const status = document.getElementById('offlineStatus');
  const info = document.getElementById('offlineInfo');
- const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
- document.getElementById('installHelp').hidden = standalone;
  status.onclick = () => info.showModal();
 
  function display(label, message, style = 'warning') {
