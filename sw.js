@@ -2,7 +2,7 @@
 // build.py generates a new cache name when any app file changes.
 const scope = self.registration.scope;
 const prefix = 'wortly:' + scope + ':';
-const version = prefix + '20261217-install-help';
+const version = prefix + '20261217-iceland-scene';
 const files = ["index.html", "app.js", "style.css", "pwa.js", "manifest.webmanifest", "logo.svg", "scene.svg", "jakarta.ttf", "icon-180.png", "icon-192.png", "icon-512.png"];
 const urls = files.map(file => new URL(file, scope).href);
 const entry = new URL('index.html', scope).href;
