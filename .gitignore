@@ -1,3 +1,27 @@
-piper/
 vendor/
 Wortly-Audio.zip
+
+# Python: virtuelle Umgebungen und Bytecode
+piper/.venv/
+piper/venv/
+piper/**/__pycache__/
+piper/**/*.py[cod]
+
+# Optionale Entwicklungswerkzeuge
+piper/.pytest_cache/
+piper/.mypy_cache/
+piper/.ruff_cache/
+piper/.coverage
+piper/htmlcov/
+piper/build/
+piper/dist/
+piper/*.egg-info/
+
+# Lokale Sprachmodelle und erzeugte Audiopakete
+piper/*.onnx
+piper/*.onnx.json
+piper/*.zip
+piper/.wortly-audio-*/
+
+# einmal reicht
+piper/Wortly-Islaendisch-Deutsch.csv
