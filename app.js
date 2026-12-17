@@ -117,6 +117,7 @@ function renderRound(){
  $('star').title=card.star?'Markierung entfernen':'Vokabel merken';
  $('word').textContent=card.pair[side];
  $('word').lang=lang;
+ preparePronunciation(lang,card.pair[side]);
  $('flip').hidden=flipped;
  $('grade').hidden=!flipped;
  $('hint').innerHTML=flipped?'<kbd>←</kbd> Nochmal &nbsp; <kbd>→</kbd> Gewusst':'<kbd>Leertaste</kbd> zum Umdrehen';
@@ -131,7 +132,7 @@ function fitWord(){
  }
 }
 function nextFace(){
- window.speechSynthesis?.cancel();
+ stopPronunciation();
  renderRound();
  $('word').classList.remove('reveal');
  void $('word').offsetWidth;
@@ -179,20 +180,52 @@ $('shuffle').onclick=()=>{
  nextFace();
  notify('Verbleibende Karten gemischt');
 };
-$('listen').onclick=()=>{
- const fallback=()=>notify('Für diese Sprache ist keine Stimme verfügbar.');
+let pronunciation=0, player=null, audioURL=null, preparedKey='', preparedAudio=null;
+function stopPronunciation(){
+ pronunciation++;
+ window.speechSynthesis?.cancel();
+ if(player){player.pause();player.removeAttribute('src');player.load();player=null}
+ if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null}
+}
+function preparePronunciation(lang,text){
+ const key=JSON.stringify([lang,text]);
+ if(preparedKey===key)return;
+ preparedKey=key;
+ preparedAudio=lang==='is'?WortlyAudio.get('is-IS',text).catch(()=>null):Promise.resolve(null);
+}
+function systemPronunciation(lang,text,token){
+ if(token!==pronunciation)return;
+ const fallback=()=>{if(token===pronunciation)notify('Für diese Sprache ist keine Stimme verfügbar.')};
  if(!window.speechSynthesis)return fallback();
- const lang=$('word').lang;
  const voices=speechSynthesis.getVoices();
  const voice=voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang);
  if(voices.length && !voice)return fallback();
- speechSynthesis.cancel();
- const speech=new SpeechSynthesisUtterance($('word').textContent);
+ const speech=new SpeechSynthesisUtterance(text);
  speech.lang=lang==='is'?'is-IS':'de-DE';
  if(voice)speech.voice=voice;
  speech.rate=.88;
  speech.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))fallback()};
  speechSynthesis.speak(speech);
+}
+$('listen').onclick=async()=>{
+ stopPronunciation();
+ const token=pronunciation, lang=$('word').lang, text=$('word').textContent;
+ preparePronunciation(lang,text);
+ const blob=await preparedAudio;
+ if(token!==pronunciation)return;
+ if(!blob)return systemPronunciation(lang,text,token);
+ audioURL=URL.createObjectURL(blob);
+ const audio=player=new Audio(audioURL);
+ let failed=false;
+ const fallback=()=>{
+  if(failed || token!==pronunciation)return;
+  failed=true;
+  stopPronunciation();
+  systemPronunciation(lang,text,pronunciation);
+ };
+ audio.onerror=fallback;
+ audio.onended=()=>{if(token===pronunciation)stopPronunciation()};
+ try{await audio.play()}catch{fallback()}
 };
 $('star').onclick=()=>{
  const c=current();
@@ -211,7 +244,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 window.onresize=()=>{if(!inLibrary())renderRound()};
-window.onhashchange=()=>{$('toast').textContent='';window.speechSynthesis?.cancel();render()};
+window.onhashchange=()=>{$('toast').textContent='';stopPronunciation();render()};
 
 function renderList(){
  const q=$('query').value.trim().normalize().toLowerCase();
@@ -264,6 +297,7 @@ $('practice').onclick=()=>{
 function modal(title,content,submit,fn,{danger=false,repeat=false}={}){
  let added=0;
  $('cancel').textContent=repeat?'Schließen':'Abbrechen';
+ $('dialog').oncancel=null;
  $('dialog').onclick=repeat?null:e=>{
   if(e.target===$('dialog') && !$('dialog').matches(':hover'))$('dialog').close();
  };
@@ -277,7 +311,7 @@ function modal(title,content,submit,fn,{danger=false,repeat=false}={}){
   if(fn()===false)return;
   if(!repeat)$('dialog').close();
   flipped=false;
-  window.speechSynthesis?.cancel();
+  stopPronunciation();
   const saved=save();
   render();
   if(repeat){
@@ -397,7 +431,7 @@ function readRow(line,separator,number){
  fields.push(field.trim());
  return fields;
 }
-function parseList(text){
+function parseList(text,existing=state.cards){
  const lines=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
  const first=lines.findIndex(line=>line.trim());
  if(first===-1)throw new Error('Die Datei ist leer.');
@@ -405,7 +439,7 @@ function parseList(text){
  if(!separator)throw new Error('Bitte trenne Isländisch und Deutsch mit Semikolon, Komma oder Tabulator.');
  const cards=[], seen=new Set();
  let duplicates=0, header=false;
- for(const c of state.cards)seen.add(JSON.stringify(c.pair.map(s=>s.normalize())));
+ for(const c of existing)seen.add(JSON.stringify(c.pair.map(s=>s.normalize())));
  for(let i=first;i<lines.length;i++){
   if(!lines[i].trim())continue;
   const fields=readRow(lines[i],separator,i+1);
@@ -438,41 +472,80 @@ function parseList(text){
  return {cards,duplicates};
 }
 $('import').onclick=()=>{
- let incoming=[];
+ let incoming=null, selection=0, busy=false;
  modal('Vokabeln importieren',`
-  <p>Wähle eine CSV-Datei in UTF-8. Die erste Spalte enthält Isländisch, die zweite Deutsch. „Gemerkt“ ist optional. Vorhandene Karten bleiben erhalten.</p>
-  <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="CSV-Datei auswählen">
-  <div id="report" role="status"></div>`,'Importieren',()=>{
-   if(!incoming.length)return false;
-   let id=Date.now();
-   for(const c of incoming)c.id=id--;
-   const occupied=new Set(state.cards.map(c=>c.id));
-   for(const c of incoming)while(occupied.has(c.id))c.id=id--;
-   state.cards=incoming.concat(state.cards);
-   for(const round of state.rounds){
-    round.queue=incoming.map(c=>c.id).concat(round.queue);
+  <p>Wähle eine CSV-Datei in UTF-8 oder ein Wortly-Audio-ZIP aus Piper. Die erste Spalte enthält Isländisch, die zweite Deutsch. „Gemerkt“ ist optional. Vorhandene Karten und ihr Lernstand bleiben erhalten.</p>
+  <p>Ein Audio-ZIP ergänzt außerdem lokale isländische Aufnahmen und ersetzt vorhandene Aufnahmen für denselben Text. Audio ist nicht im CSV-Export enthalten; bewahre das ZIP auf.</p>
+  <input id="csvFile" type="file" accept=".csv,.tsv,.txt,.zip,text/csv,application/zip" aria-label="CSV-Datei oder Audio-ZIP auswählen">
+  <div id="report" role="status"></div>`,'Importieren',()=>false);
+ const fileInput=$('csvFile'), report=$('report'), submit=$('save');
+ const active=()=>fileInput.isConnected && $('dialog').open;
+ submit.disabled=true;
+ $('dialog').oncancel=e=>{if(busy)e.preventDefault()};
+ $('dialog').onclick=e=>{
+  if(!busy && e.target===$('dialog') && !$('dialog').matches(':hover'))$('dialog').close();
+ };
+ $('form').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy || !incoming || !active())return;
+  busy=true;
+  for(const el of [fileInput,submit,$('cancel'),$('close')])el.disabled=true;
+  try{
+   if(incoming.audio.length){
+    report.textContent='Audio wird gespeichert …';
+    try{await WortlyAudio.store(incoming.audio)}
+    catch{throw new Error('Audio konnte nicht gespeichert werden. Prüfe den verfügbaren Gerätespeicher und die Browsereinstellungen. Es wurden keine neuen Karten übernommen.')}
    }
+   const cards=incoming.cards, occupied=new Set(state.cards.map(c=>c.id));
+   let id=Date.now();
+   for(const c of cards){
+    while(occupied.has(id))id--;
+    c.id=id--;occupied.add(c.id);
+   }
+   state.cards=cards.concat(state.cards);
+   for(const round of state.rounds)round.queue=cards.map(c=>c.id).concat(round.queue);
    onlyStars=false;
    $('query').value='';
-   notify(incoming.length===1?'Eine Vokabel importiert':incoming.length+' Vokabeln importiert');
-  });
- const fileInput=$('csvFile'), report=$('report'), submit=$('save');
- submit.disabled=true;
+   flipped=false;
+   stopPronunciation();
+   preparedKey='';
+   const saved=!cards.length || save();
+   if(saved){
+    $('dialog').close();
+    notify(`${cards.length} neue Vokabeln importiert`+(incoming.audio.length?`, ${incoming.audio.length} Aufnahmen gespeichert.`:'.'));
+   }else{
+    $('cancel').textContent='Schließen';
+    report.className='error';
+    report.textContent=(incoming.audio.length?'Audio wurde gespeichert. ':'')+'Die neuen Karten sind nur bis zum Neuladen verfügbar, weil die Kartenspeicherung fehlgeschlagen ist. Sichere sie als CSV.';
+   }
+   incoming=null;
+   render();
+  }catch(error){
+   report.className='error';report.textContent=error.message;
+  }finally{
+   busy=false;
+   for(const el of [fileInput,$('cancel'),$('close')])el.disabled=false;
+   submit.disabled=!incoming;
+  }
+ };
  fileInput.onchange=async()=>{
-  const file=fileInput.files[0];
-  incoming=[];
+  const file=fileInput.files[0], selected=++selection;
+  const check=()=>{if(!active() || selection!==selected)throw new Error('Dateiprüfung abgebrochen.')};
+  incoming=null;
   submit.disabled=true;
   report.className='';
   report.textContent=file?'Datei wird geprüft …':'';
   if(!file)return;
   try{
-   const text=await file.text();
-   if(!fileInput.isConnected || fileInput.files[0]!==file)return;
-   const {cards,duplicates}=parseList(text);
-   incoming=cards;
-   report.textContent=cards.length===1?'Eine neue Vokabel.':cards.length+' neue Vokabeln.';
-   if(duplicates)report.textContent+=duplicates===1?' Ein Duplikat wird übersprungen.':` ${duplicates} Duplikate werden übersprungen.`;
-   if(!cards.length)return;
+   const isZip=/\.zip$/i.test(file.name) || ['application/zip','application/x-zip-compressed'].includes(file.type);
+   const result=isZip
+    ?await WortlyAudio.readPackage(file,parseList,check)
+    :{...parseList(await file.text()),audio:[]};
+   check();
+   incoming=result;
+   const {cards,duplicates,audio}=result;
+   report.textContent=`${cards.length} neue Vokabeln. ${duplicates} Duplikate werden übersprungen.`;
+   if(audio.length)report.textContent+=` ${audio.length} Aufnahmen werden gespeichert und ersetzen vorhandene Aufnahmen für denselben Text.`;
    const preview=document.createElement('div');
    preview.className='preview';
    for(const card of cards.slice(0,3)){
@@ -484,12 +557,12 @@ $('import').onclick=()=>{
     }
     preview.append(row);
    }
-   report.append(preview);
-   submit.disabled=false;
+   if(cards.length)report.append(preview);
+   submit.disabled=!cards.length&&!audio.length;
   }catch(error){
-   if(!fileInput.isConnected || fileInput.files[0]!==file)return;
+   if(!active() || selection!==selected)return;
    report.className='error';
-   report.textContent=error instanceof DOMException?'Die Datei konnte nicht gelesen werden.':error.message;
+   report.textContent=error instanceof DOMException?'Die Datei konnte nicht gelesen werden oder ist kein gültiges UTF-8.':error.message;
   }
  };
 };

@@ -44,7 +44,7 @@
    clearTimeout(timeout);
    channel.port1.close();
    if (!event.data.complete) return unavailable();
-   if (checkStorage()) display('Offline verfügbar', 'Du kannst Wortly jetzt ohne Internet öffnen, Vokabeln eingeben und lernen. Die Aussprache funktioniert offline mit einer passenden Stimme auf deinem Gerät.', 'ready');
+   if (checkStorage()) display('Offline verfügbar', 'Du kannst Wortly jetzt ohne Internet öffnen, Vokabeln eingeben und lernen. Die Aussprache funktioniert offline mit importierten Aufnahmen oder einer passenden Stimme auf deinem Gerät.', 'ready');
   };
   ready.active.postMessage('check-offline', [channel.port2]);
  }

@@ -18,10 +18,14 @@ Installieren
 4. Safari und die installierte App können getrennte Speicher verwenden. Falls
    Karten fehlen, importiere die CSV-Datei in der installierten App.
 5. Teste den Start im Flugmodus. Die Aussprache erfordert offline eine passende
-   lokale Stimme. Die übrigen Lernfunktionen benötigen keine Internetverbindung.
+   lokale Stimme oder zuvor importierte Aufnahmen aus einem Piper-Audio-ZIP.
+   Audio-ZIPs können unter „Vokabeln → Importieren“ auch nachträglich eingelesen
+   werden. Die übrigen Lernfunktionen benötigen keine Internetverbindung.
 
 Daten sichern und aktualisieren
 Die Karten werden lokal auf dem Gerät gespeichert. Exportiere sie regelmäßig,
-insbesondere bevor du die App entfernst oder Websitedaten löschst.
+insbesondere bevor du die App entfernst oder Websitedaten löschst. Audio ist
+nicht im CSV-Export enthalten. Bewahre die ursprünglichen Piper-Audio-ZIPs
+separat auf und importiere sie nach einem Geräte- oder App-Wechsel erneut.
 Für Updates ersetze die Dateien am gleichen Ort. Starte Wortly mit Internet,
 schließe alle Wortly-Fenster und öffne die App erneut, um die neue Version zu nutzen.
