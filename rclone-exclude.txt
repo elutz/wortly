@@ -2,5 +2,7 @@
 .htpasswd
 .git/
 .git*
+.vscode/*
 piper/
 AGENTS.md
+rclone-exclude.txt
