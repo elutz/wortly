@@ -498,7 +498,7 @@ function parseList(text,existing=state.cards){
 $('import').onclick=()=>{
  let incoming=null, selection=0, busy=false;
  modal('Vokabeln importieren',`
-  <p>Wähle eine CSV-Datei in UTF-8 oder ein Wortly-Audio-ZIP aus Piper. Die erste Spalte enthält Isländisch, die zweite Deutsch. „Gemerkt“ ist optional. Vorhandene Karten und ihr Lernstand bleiben erhalten.</p>
+  <p>Wähle eine CSV-Datei in UTF-8 oder ein Wortly-Audio-ZIP (<a href="https://epperleinberlin.name/wortly/Wortly-Audio.zip" download>Download</a>). Die erste Spalte enthält Isländisch, die zweite Deutsch. „Gemerkt“ ist optional. Vorhandene Karten und ihr Lernstand bleiben erhalten.</p>
   <p>Ein Audio-ZIP ergänzt außerdem lokale isländische Aufnahmen und ersetzt vorhandene Aufnahmen für denselben Text. Audio ist nicht im CSV-Export enthalten; bewahre das ZIP auf.</p>
   <input id="csvFile" type="file" accept=".csv,.tsv,.txt,.zip,text/csv,application/zip" aria-label="CSV-Datei oder Audio-ZIP auswählen">
   <div id="report" role="status"></div>`,'Importieren',()=>false);

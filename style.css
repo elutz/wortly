@@ -27,7 +27,8 @@ nav a.active:after{content:'';position:absolute;inset:auto 0 -1px;background:var
 #appMenu{position:relative}
 #menuItems{position:absolute;right:0;top:calc(100% + 8px);z-index:5;min-width:150px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px #30347918}
 #menuItems button{width:100%;justify-content:flex-start;white-space:nowrap}
-#aboutDialog a{display:inline;color:var(--accent);text-decoration:underline}
+#aboutDialog a,#fields a{display:inline;color:var(--accent);text-decoration:underline}
+#fields a{white-space:nowrap}
 #aboutDialog button{margin-left:auto}
 main{width:min(760px,100% - 44px);margin:clamp(34px,6.6vh,78px) auto 40px}
 h1,h2,p{margin:0}
