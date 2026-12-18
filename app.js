@@ -6,6 +6,7 @@ const paths = {
  learn:'M3 9 2 7l10-5 10 5-10 5L3 7M6 10v6q6 5 12 0v-6M22 7v9',
  books:'M3 4h4v16H3zM10 4v16M13 5l4-1 4 15-4 1z',
  plus:'M12 4v16M4 12h16', x:'M6 6l12 12M6 18 18 6',
+ menu:'M4 6h16M4 12h16M4 18h16',
  swap:'M3 8h17l-4-4M21 16H4l4 4', arrow:'M3 12h18l-6-6m6 6-6 6',
  shuffle:'M3 6h2c6 0 7 12 13 12h3l-3-3m3 3-3 3M3 18h2q2 0 4-3M15 8q1-2 3-2h3l-3-3m3 3-3 3',
  check:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M8 12l3 3 5-6',
@@ -22,6 +23,29 @@ function icon(key) {
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(i => i.outerHTML=icon(i.dataset.icon));
+function closeMenu(){
+ $('menuItems').hidden=true;
+ $('menuToggle').setAttribute('aria-expanded','false');
+}
+$('menuToggle').onclick=()=>{
+ const open=$('menuItems').hidden;
+ $('menuItems').hidden=!open;
+ $('menuToggle').setAttribute('aria-expanded',String(open));
+};
+document.addEventListener('click',e=>{if(!$('appMenu').contains(e.target))closeMenu()});
+$('appMenu').addEventListener('focusout',e=>{if(!$('appMenu').contains(e.relatedTarget))closeMenu()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && !$('menuItems').hidden){
+  closeMenu();
+  $('menuToggle').focus();
+  e.preventDefault();
+ }
+});
+$('about').onclick=()=>{
+ closeMenu();
+ $('aboutDialog').showModal();
+};
+$('aboutDialog').addEventListener('close',()=>$('menuToggle').focus());
 const codes=['is','de'];
 const nameOf=i=>['Isländisch','Deutsch'][i];
 const flags={
@@ -235,7 +259,7 @@ $('star').onclick=()=>{
  notify(c.star?'Unter „Vokabeln“ gemerkt':'Markierung entfernt');
 };
 document.addEventListener('keydown',e=>{
- if(inLibrary()||document.querySelector('dialog[open]')||!current()||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ if(inLibrary()||!$('menuItems').hidden||document.querySelector('dialog[open]')||!current()||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
  if(e.code==='Space'){
   if(e.target.closest('button,a') && e.target.matches(':focus-visible') && !['flip','surface'].includes(e.target.id))return;
   e.preventDefault();flip();

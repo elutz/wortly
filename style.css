@@ -23,6 +23,12 @@ nav a.active,nav a:hover{color:var(--accent)}
 nav a.active:after{content:'';position:absolute;inset:auto 0 -1px;background:var(--accent);height:3px;border-radius:5px}
 .add{justify-self:end;background:var(--tint);color:#594ada;font-size:14px}
 .add:hover,#listen:hover{background:#e2dfff}
+.headerActions{justify-self:end;gap:8px}
+#appMenu{position:relative}
+#menuItems{position:absolute;right:0;top:calc(100% + 8px);z-index:5;min-width:150px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px #30347918}
+#menuItems button{width:100%;justify-content:flex-start;white-space:nowrap}
+#aboutDialog a{display:inline;color:var(--accent);text-decoration:underline}
+#aboutDialog button{margin-left:auto}
 main{width:min(760px,100% - 44px);margin:clamp(34px,6.6vh,78px) auto 40px}
 h1,h2,p{margin:0}
 h1{font-size:34px;letter-spacing:-1.55px;display:flex;align-items:center;gap:10px;font-weight:800}
@@ -97,6 +103,12 @@ h2{font-size:23px;letter-spacing:-.75px}
 .danger,.danger:hover{background:#c54045}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);text-align:center;border-radius:12px;background:var(--ink);color:white;padding:13px 20px;width:max-content;max-width:90vw;pointer-events:none;font-size:14px}
 #toast:empty{display:none}
+@media(min-width:651px) and (max-width:900px){
+ .bar{padding:0 20px}
+ nav{gap:16px}
+ .brand{font-size:23px;gap:5px}.brand img{width:35px}
+ .headerActions{gap:4px}.add{font-size:13px;padding:0 10px}
+}
 @media(max-height:800px) and (min-width:651px){
 .bar{height:70px}main{margin:30px auto 20px}.heading{margin-bottom:24px}.track{margin:10px 0 19px}#card{height:clamp(292px,44vh,352px)}.hint{margin-top:15px}#actions button{height:54px}.stack{margin-bottom:34px}
 }
@@ -104,7 +116,8 @@ h2{font-size:23px;letter-spacing:-.75px}
 .bar{padding:0 18px;grid-template-columns:1fr auto;height:110px;grid-template-rows:64px 46px}
 .brand{font-size:23px;gap:5px}.brand img{width:35px}
 nav{grid-area:2/1/3/3;gap:0}nav a{flex:1;justify-content:center;font-size:14px}
-.add{font-size:13px;padding:0 12px;height:38px;gap:5px}
+.headerActions{gap:4px}
+.add{font-size:12px;padding:0 8px;height:38px;gap:4px}
 main{width:calc(100% - 34px);margin:28px auto}
 h1{font-size:24px;letter-spacing:-1px;gap:6px}h1 svg{display:none}
 .heading{margin-bottom:26px}

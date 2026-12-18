@@ -24,7 +24,13 @@
 <header><div class="bar">
 <a class="brand" href="#lernen"><img src="logo.svg" alt="">Wortly</a>
 <nav><a href="#lernen" id="learnLink"><i data-icon="learn"></i>Lernen</a><a href="#vokabeln" id="wordsLink"><i data-icon="books"></i>Vokabeln</a></nav>
+<div class="group headerActions">
 <button class="add" id="new"><i data-icon="plus"></i>Neue Vokabel</button>
+<div id="appMenu">
+<button class="square" id="menuToggle" aria-label="Menü" aria-expanded="false" aria-controls="menuItems"><i data-icon="menu"></i></button>
+<div id="menuItems" hidden><button id="about" aria-haspopup="dialog">Über …</button></div>
+</div>
+</div>
 </div></header>
 <main>
 <section id="learn">
@@ -85,6 +91,12 @@
 <form id="form"><div class="row"><h2 id="modalTitle"></h2><button type="button" class="square" id="close" aria-label="Schließen"><i data-icon="x"></i></button></div>
 <div id="fields"></div>
 <div class="group footer"><button type="button" id="cancel" class="outline">Abbrechen</button><button id="save" class="primary">Speichern</button></div></form>
+</dialog>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+<h2 id="aboutTitle">Über Wortly</h2>
+<p>Mit Wortly lernst du isländische und deutsche Vokabeln nach dem Karteikarten-Prinzip – auch offline. Deine Vokabeln und dein Lernstand bleiben auf diesem Gerät.</p>
+<p>Quellcode und weitere Informationen findest du auf GitHub: <a href="https://github.com/elutz/wortly" target="_blank" rel="noopener noreferrer">github.com/elutz/wortly</a></p>
+<form method="dialog"><button class="primary" autofocus>Schließen</button></form>
 </dialog>
 <div id="toast" role="status"></div>
 </body></html>
