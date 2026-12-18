@@ -276,7 +276,6 @@ function renderList(){
  $('count').textContent=state.cards.length;
  $('first').textContent=nameOf(0);
  $('second').textContent=nameOf(1);
- $('clear').hidden=!state.cards.some(c=>c.sample);
  $('practice').hidden=!state.cards.length;
  $('export').disabled=!state.cards.length;
  $('list').replaceChildren();
@@ -394,18 +393,16 @@ function editor(c){
 }
 $('new').onclick=()=>editor();
 function remove(c){
- modal(c?'Vokabel löschen?':'Beispielkarten entfernen?','<p id="question"></p>','Löschen',()=>{
-  const ids=new Set(state.cards.filter(x=>c?x===c:x.sample).map(x=>x.id));
-  state.cards=state.cards.filter(x=>!ids.has(x.id));
+ modal('Vokabel löschen?','<p id="question"></p>','Löschen',()=>{
+  state.cards=state.cards.filter(x=>x.id!==c.id);
   for(const round of state.rounds){
-   round.queue=round.queue.filter(id=>!ids.has(id));
-   round.again=round.again.filter(id=>!ids.has(id));
+   round.queue=round.queue.filter(id=>id!==c.id);
+   round.again=round.again.filter(id=>id!==c.id);
   }
-  notify(c?'Vokabel gelöscht':'Beispielkarten entfernt');
+  notify('Vokabel gelöscht');
  },{danger:true});
- $('question').textContent=c?'„'+c.pair.join(' – ')+'“ wird dauerhaft gelöscht.':'Alle unveränderten Beispielkarten werden gelöscht. Deine eigenen und bearbeiteten Karten bleiben erhalten.';
+ $('question').textContent='„'+c.pair.join(' – ')+'“ wird dauerhaft gelöscht.';
 }
-$('clear').onclick=()=>remove();
 $('direction').onclick=()=>{
  state.direction=1-state.direction;
  flipped=false;
